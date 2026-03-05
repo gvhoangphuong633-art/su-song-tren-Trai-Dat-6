@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phiếu học tập: Sinh vật dưới đại dương</title>
+    <style>
+        :root {
+            --primary-yellow: #FFD700;
+            --dark-yellow: #DAA520;
+            --ocean-blue: #1e3a8a;
+            --surface-blue: #87CEEB;
+            --mid-blue: #4682B4;
+            --deep-blue: #00008B;
+            --abyss-blue: #191970;
+            --trench-black: #050505;
+            --correct-green: #22c55e;
+            --wrong-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0c4a6e 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+            padding-bottom: 50px;
+        }
+
+        /* Hiệu ứng đại dương & Bọt khí */
+        .ocean-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bubble {
+            position: absolute;
+            bottom: -50px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            animation: rise 10s infinite ease-in;
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(0) scale(1); opacity: 0; }
+            20% { opacity: 0.6; }
+            100% { transform: translateY(-110vh) scale(1.5); opacity: 0; }
+        }
+
+        /* Cá bơi */
+        .fish {
+            position: absolute;
+            font-size: 2.5rem;
+            z-index: -1;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        @keyframes swim-right {
+            from { left: -100px; }
+            to { left: 110vw; }
+        }
+
+        @keyframes swim-left {
+            from { right: -100px; }
+            to { right: 110vw; }
+        }
+
+        /* Giao diện Header */
+        header {
+            text-align: center;
+            padding: 60px 20px 40px;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 5px solid var(--primary-yellow);
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--primary-yellow);
+            font-size: 2.5rem;
+            text-transform: uppercase;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.7);
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            color: white;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+            margin-bottom: 25px;
+        }
+
+        /* Thông tin học sinh */
+        .student-info {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .info-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 10px 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(5px);
+            position: relative;
+        }
+
+        .info-field label {
+            font-weight: 800;
+            color: var(--primary-yellow);
+            white-space: nowrap;
+        }
+
+        .info-field label span {
+            color: var(--wrong-red);
+            margin-left: 3px;
+        }
+
+        .info-field input {
+            background: white;
+            border: 2px solid transparent;
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            outline: none;
+            color: #333;
+            width: 220px;
+            transition: border 0.3s;
+        }
+
+        .info-field input:focus {
+            border-color: var(--primary-yellow);
+        }
+
+        .info-field input.error {
+            border-color: var(--wrong-red);
+            background: #fff1f2;
+        }
+
+        /* ĐỒNG HỒ Ở GÓC TRÁI */
+        #timer-container {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        #timer {
+            background: var(--primary-yellow);
+            color: #000;
+            padding: 12px 20px;
+            border-radius: 15px;
+            font-weight: 900;
+            font-size: 1.8rem;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            border: 3px solid #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #timer::before {
+            content: "⏱️";
+            font-size: 1.5rem;
+        }
+
+        .timer-warning {
+            background: var(--wrong-red) !important;
+            color: white !important;
+            animation: pulse 0.8s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* Bố cục Content */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.98);
+            color: #111;
+            border-radius: 24px;
+            padding: 30px;
+            margin-bottom: 40px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            transition: border 0.3s;
+            border: 5px solid transparent;
+        }
+
+        .card h3 {
+            color: var(--ocean-blue);
+            border-left: 8px solid var(--primary-yellow);
+            padding-left: 15px;
+            margin-bottom: 25px;
+            font-size: 1.4rem;
+            text-transform: uppercase;
+        }
+
+        /* PHẦN 1: KÉO THẢ */
+        .drag-section {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 25px;
+        }
+
+        .pool-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .pool {
+            background: #cbd5e1;
+            padding: 15px;
+            border-radius: 15px;
+            border: 3px dashed #64748b;
+            min-height: 140px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-content: flex-start;
+        }
+
+        .drag-item {
+            background: #ffffff;
+            color: #000;
+            padding: 12px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 3px solid var(--ocean-blue);
+            font-size: 1.1rem;
+            font-weight: 900; 
+            user-select: none;
+            transition: all 0.2s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            display: inline-block;
+        }
+
+        .drag-item:hover {
+            transform: translateY(-3px);
+            background: #f8fafc;
+        }
+
+        .drag-item.selected {
+            background: var(--primary-yellow);
+            border-color: #000;
+            transform: scale(1.05);
+        }
+
+        .slot .drag-item {
+            width: 100%;
+            margin: 0;
+            font-weight: 900;
+            background: #fff;
+            border: 3px solid #000;
+            text-align: center;
+        }
+
+        .drop-zone {
+            padding: 15px;
+            border-radius: 20px;
+            margin-bottom: 15px;
+            color: white;
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.4);
+        }
+
+        .zone-label {
+            font-weight: 900;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
+        }
+
+        .slot {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px dashed rgba(255, 255, 255, 0.7);
+            border-radius: 12px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+        }
+
+        .z1 { background-color: var(--surface-blue); }
+        .z2 { background-color: var(--mid-blue); }
+        .z3 { background-color: var(--deep-blue); }
+        .z4 { background-color: var(--abyss-blue); }
+        .z5 { background-color: var(--trench-black); }
+
+        /* PHẦN ĐÚNG SAI & TÌNH HUỐNG */
+        .tf-row td { padding: 15px; border-bottom: 1px solid #eee; }
+        .tf-row input { transform: scale(1.5); cursor: pointer; }
+
+        textarea { 
+            width: 100%; 
+            height: 140px; 
+            padding: 20px; 
+            border-radius: 15px; 
+            border: 3px solid #cbd5e1; 
+            margin-top: 15px; 
+            font-size: 1.1rem; 
+            font-weight: 600;
+            background: #f8fafc;
+        }
+
+        /* NÚT ĐIỀU KHIỂN */
+        .controls { display: flex; gap: 25px; justify-content: center; margin-top: 50px; }
+        button { padding: 18px 50px; font-size: 1.3rem; font-weight: 900; border: none; border-radius: 60px; cursor: pointer; transition: 0.3s; box-shadow: 0 8px 20px rgba(0,0,0,0.3); text-transform: uppercase; }
+        #btn-submit { background: var(--primary-yellow); color: #000; }
+        #btn-submit:hover { transform: translateY(-5px); background: #ffea00; }
+        #btn-reset { background: #64748b; color: white; }
+
+        /* FEEDBACK */
+        .correct { border: 5px solid var(--correct-green) !important; }
+        .wrong { border: 5px solid var(--wrong-red) !important; }
+        
+        /* MESSAGE BOX */
+        #msg-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #fff1f2;
+            color: var(--wrong-red);
+            padding: 15px 25px;
+            border-radius: 12px;
+            border-left: 5px solid var(--wrong-red);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            font-weight: bold;
+            display: none;
+            z-index: 2100;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* MODAL */
+        #result-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); background: white; padding: 40px; border-radius: 40px; color: #111; text-align: center; z-index: 2000; box-shadow: 0 0 100px rgba(0,0,0,0.6); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); width: 90%; max-width: 450px; border: 8px solid var(--primary-yellow); }
+        #result-modal.active { transform: translate(-50%, -50%) scale(1); }
+        .overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.85); display: none; z-index: 1999; backdrop-filter: blur(5px); }
+
+        @media (max-width: 768px) {
+            .drag-section { grid-template-columns: 1fr; }
+            h1 { font-size: 1.8rem; }
+            #timer { font-size: 1.3rem; padding: 10px 15px; }
+            .student-info { flex-direction: column; align-items: stretch; gap: 10px; }
+            .info-field input { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ocean-bg" id="ocean-bg"></div>
+
+    <header>
+        <h1>Phiếu Học Tập</h1>
+        <h2>SỰ ĐA DẠNG CỦA SINH VẬT DƯỚI ĐẠI DƯƠNG</h2>
+        
+        <div class="student-info">
+            <div class="info-field">
+                <label for="student-name">Họ và tên: <span>(*)</span></label>
+                <input type="text" id="student-name" placeholder="Bắt buộc nhập...">
+            </div>
+            <div class="info-field">
+                <label for="student-class">Lớp: <span>(*)</span></label>
+                <input type="text" id="student-class" placeholder="Bắt buộc nhập...">
+            </div>
+        </div>
+    </header>
+
+    <div id="timer-container">
+        <div id="timer">05:00</div>
+    </div>
+
+    <div id="msg-box">⚠️ Vui lòng nhập Họ tên và Lớp!</div>
+
+    <div class="container">
+        <!-- PHẦN 1: KÉO THẢ (5 ĐIỂM) -->
+        <div class="card" id="part1">
+            <h3>PHẦN 1: KHÁM PHÁ CÁC TẦNG ĐẠI DƯƠNG (5.0 ĐIỂM)</h3>
+            <div style="background: #fff8e1; padding: 15px; border-radius: 12px; border-left: 5px solid #ffa000; margin-bottom: 20px;">
+                <p style="font-weight: 700; color: #5d4037;">💡 Hướng dẫn làm bài:</p>
+                <ul style="margin-left: 20px; font-weight: 600; color: #5d4037; font-size: 0.95rem;">
+                    <li>Nhấn thẻ bên trái ➔ Nhấn ô ở tầng biển tương ứng.</li>
+                    <li>Nhấn vào thẻ đã đặt trong ô để trả về bảng chọn.</li>
+                </ul>
+            </div>
+            
+            <div class="drag-section">
+                <div class="pool-container">
+                    <p><strong>🔽 CHỌN ĐỘ SÂU</strong></p>
+                    <div class="pool" id="depth-pool">
+                        <div class="drag-item" data-type="depth" data-val="0-200">0 – 200 m</div>
+                        <div class="drag-item" data-type="depth" data-val="200-1000">200 – 1000 m</div>
+                        <div class="drag-item" data-type="depth" data-val="1000-4000">1000 – 4000 m</div>
+                        <div class="drag-item" data-type="depth" data-val="4000-6000">4000 – 6000 m</div>
+                        <div class="drag-item" data-type="depth" data-val="6000+">Trên 6000 m</div>
+                    </div>
+                    <p style="margin-top:10px"><strong>🔽 CHỌN SINH VẬT</strong></p>
+                    <div class="pool" id="creature-pool">
+                        <div class="drag-item" data-type="creature" data-val="c1">Cá ngừ, Sứa, Rùa biển</div>
+                        <div class="drag-item" data-type="creature" data-val="c2">Cá mập, Mực, Cua</div>
+                        <div class="drag-item" data-type="creature" data-val="c3">Sao biển, Bạch tuộc, San hô</div>
+                        <div class="drag-item" data-type="creature" data-val="c4">Cá cần câu, Mực ma, Cá phát sáng</div>
+                        <div class="drag-item" data-type="creature" data-val="c5">Hải quỳ, Cá đáy biển, Tôm</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="drop-zone z1" data-zone="1">
+                        <div class="zone-label">VÙNG BIỂN KHƠI MẶT</div>
+                        <div style="display: flex; gap: 10px;">
+                            <div class="slot" data-slot="depth" style="flex: 2;"></div>
+                            <div class="slot" data-slot="creature" style="flex: 3;"></div>
+                        </div>
+                    </div>
+                    <div class="drop-zone z2" data-zone="2">
+                        <div class="zone-label">VÙNG BIỂN KHƠI TRUNG</div>
+                        <div style="display: flex; gap: 10px;">
+                            <div class="slot" data-slot="depth" style="flex: 2;"></div>
+                            <div class="slot" data-slot="creature" style="flex: 3;"></div>
+                        </div>
+                    </div>
+                    <div class="drop-zone z3" data-zone="3">
+                        <div class="zone-label">VÙNG BIỂN KHƠI SÂU</div>
+                        <div style="display: flex; gap: 10px;">
+                            <div class="slot" data-slot="depth" style="flex: 2;"></div>
+                            <div class="slot" data-slot="creature" style="flex: 3;"></div>
+                        </div>
+                    </div>
+                    <div class="drop-zone z4" data-zone="4">
+                        <div class="zone-label">VÙNG BIỂN KHƠI SÂU THẲM</div>
+                        <div style="display: flex; gap: 10px;">
+                            <div class="slot" data-slot="depth" style="flex: 2;"></div>
+                            <div class="slot" data-slot="creature" style="flex: 3;"></div>
+                        </div>
+                    </div>
+                    <div class="drop-zone z5" data-zone="5">
+                        <div class="zone-label">VÙNG ĐÁY VỰC THẲM</div>
+                        <div style="display: flex; gap: 10px;">
+                            <div class="slot" data-slot="depth" style="flex: 2;"></div>
+                            <div class="slot" data-slot="creature" style="flex: 3;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHẦN 2: ĐÚNG HAY SAI? (2 ĐIỂM) -->
+        <div class="card" id="part2">
+            <h3>PHẦN 2: ĐÚNG HAY SAI? (2.0 ĐIỂM)</h3>
+            <table style="width: 100%; border-collapse: collapse; font-weight: 700;">
+                <tr style="border-bottom: 2px solid #ddd; background: #f1f5f9;">
+                    <th style="text-align: left; padding: 15px;">Phát biểu</th>
+                    <th style="padding: 15px; width: 100px; text-align: center;">Đúng</th>
+                    <th style="padding: 15px; width: 100px; text-align: center;">Sai</th>
+                </tr>
+                <tr class="tf-row" data-ans="Sai">
+                    <td>Sinh vật biển giống nhau ở mọi độ sâu</td>
+                    <td style="text-align: center;"><input type="radio" name="tf1" value="Đúng"></td>
+                    <td style="text-align: center;"><input type="radio" name="tf1" value="Sai"></td>
+                </tr>
+                <tr class="tf-row" data-ans="Đúng">
+                    <td>Mỗi vùng biển có loài sinh vật khác nhau</td>
+                    <td style="text-align: center;"><input type="radio" name="tf2" value="Đúng"></td>
+                    <td style="text-align: center;"><input type="radio" name="tf2" value="Sai"></td>
+                </tr>
+                <tr class="tf-row" data-ans="Đúng">
+                    <td>Ánh sáng giảm dần khi xuống sâu</td>
+                    <td style="text-align: center;"><input type="radio" name="tf3" value="Đúng"></td>
+                    <td style="text-align: center;"><input type="radio" name="tf3" value="Sai"></td>
+                </tr>
+                <tr class="tf-row" data-ans="Sai">
+                    <td>Sinh vật chỉ sống ở vùng nước mặt</td>
+                    <td style="text-align: center;"><input type="radio" name="tf4" value="Đúng"></td>
+                    <td style="text-align: center;"><input type="radio" name="tf4" value="Sai"></td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- PHẦN 3: TÌNH HUỐNG (3 ĐIỂM) -->
+        <div class="card" id="part3">
+            <h3>PHẦN 3: BẢO VỆ ĐẠI DƯƠNG (3.0 ĐIỂM)</h3>
+            <p style="font-weight: 500; color: #334155; line-height: 1.6;">
+                Tình huống: Hè năm 2026, các em tham gia chuyến học tập trải nghiệm tại bãi biển. Thủy triều lên mang theo nhiều rác thải nhựa làm mất vẻ đẹp cảnh quan và gây ô nhiễm nguồn nước.
+            </p>
+            <p style="margin-top: 10px; font-weight: 800;">Em hãy đưa ra 3 giải pháp để bảo vệ biển và đại dương:</p>
+            <textarea id="essay" placeholder="Nhập câu trả lời của em tại đây..."></textarea>
+        </div>
+
+        <div class="controls">
+            <button id="btn-submit">CHẤM ĐIỂM</button>
+            <button id="btn-reset" onclick="location.reload()">LÀM LẠI</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div id="result-modal">
+        <h2 style="color: var(--ocean-blue); margin-bottom: 10px;">KẾT QUẢ BÀI LÀM</h2>
+        <div style="font-size: 3.5rem; font-weight: 900; color: var(--ocean-blue); margin: 10px 0;" id="modal-score">0/10</div>
+        <p id="modal-comment" style="font-size: 1.5rem; font-weight: bold; margin-bottom: 20px; color: var(--dark-yellow);"></p>
+        <button onclick="document.getElementById('result-modal').classList.remove('active'); document.getElementById('overlay').style.display='none';" style="margin-top: 20px; width: 100%; background: var(--ocean-blue); color: white;">Xem lại bài</button>
+    </div>
+
+    <script>
+        // Hiệu ứng đại dương
+        function initOcean() {
+            const bg = document.getElementById('ocean-bg');
+            for(let i=0; i<30; i++) {
+                const b = document.createElement('div'); b.className = 'bubble';
+                const size = Math.random() * 25 + 10; b.style.width = size + 'px'; b.style.height = size + 'px';
+                b.style.left = Math.random() * 100 + 'vw'; b.style.animationDuration = (Math.random() * 5 + 6) + 's';
+                bg.appendChild(b);
+            }
+            const fishes = ['🐟', '🐠', '🐡', '🐙', '🦑', '🦈', '🐋'];
+            setInterval(() => {
+                const f = document.createElement('div'); f.className = 'fish'; f.innerText = fishes[Math.floor(Math.random() * fishes.length)];
+                const fromLeft = Math.random() > 0.5; f.style.top = (Math.random() * 80 + 10) + 'vh';
+                f.style.animation = (fromLeft ? 'swim-right' : 'swim-left') + ' ' + (Math.random() * 12 + 12) + 's linear';
+                bg.appendChild(f); setTimeout(() => f.remove(), 25000);
+            }, 3500);
+        }
+
+        // Đồng hồ đếm ngược
+        let timeLeft = 300;
+        let timerId = setInterval(() => {
+            timeLeft--;
+            let m = Math.floor(timeLeft / 60); let s = timeLeft % 60;
+            document.getElementById('timer').innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            if(timeLeft <= 60) document.getElementById('timer').classList.add('timer-warning');
+            if(timeLeft <= 0) { clearInterval(timerId); submitQuiz(); }
+        }, 1000);
+
+        // KÉO THẢ logic
+        let selectedItem = null;
+        document.querySelectorAll('.drag-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (this.parentElement.classList.contains('slot')) {
+                    document.getElementById(this.getAttribute('data-type') + '-pool').appendChild(this);
+                } else {
+                    if (selectedItem) selectedItem.classList.remove('selected');
+                    selectedItem = this; this.classList.add('selected');
+                }
+            });
+        });
+
+        document.querySelectorAll('.slot').forEach(slot => {
+            slot.addEventListener('click', function() {
+                if (selectedItem && selectedItem.getAttribute('data-type') === this.getAttribute('data-slot')) {
+                    if (this.children.length > 0) document.getElementById(this.children[0].getAttribute('data-type') + '-pool').appendChild(this.children[0]);
+                    this.appendChild(selectedItem);
+                    selectedItem.classList.remove('selected'); selectedItem = null;
+                }
+            });
+        });
+
+        // CHẤM ĐIỂM
+        function submitQuiz() {
+            // Kiểm tra thông tin bắt buộc
+            const nameInput = document.getElementById('student-name');
+            const classInput = document.getElementById('student-class');
+            const msgBox = document.getElementById('msg-box');
+
+            let hasError = false;
+            if (!nameInput.value.trim()) {
+                nameInput.classList.add('error');
+                hasError = true;
+            } else {
+                nameInput.classList.remove('error');
+            }
+
+            if (!classInput.value.trim()) {
+                classInput.classList.add('error');
+                hasError = true;
+            } else {
+                classInput.classList.remove('error');
+            }
+
+            if (hasError) {
+                msgBox.style.display = 'block';
+                setTimeout(() => { msgBox.style.display = 'none'; }, 3000);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return; // Dừng logic chấm điểm
+            }
+
+            clearInterval(timerId);
+            let score = 0;
+
+            // P1 (5.0đ)
+            const p1Ans = { 1: {d:'0-200', c:'c1'}, 2: {d:'200-1000', c:'c2'}, 3: {d:'1000-4000', c:'c3'}, 4: {d:'4000-6000', c:'c4'}, 5: {d:'6000+', c:'c5'} };
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                const id = zone.getAttribute('data-zone');
+                const d = zone.querySelector('.slot[data-slot="depth"]').children[0]?.getAttribute('data-val');
+                const c = zone.querySelector('.slot[data-slot="creature"]').children[0]?.getAttribute('data-val');
+                const dOk = (d === p1Ans[id].d);
+                const cOk = (c === p1Ans[id].c);
+                if(dOk) score += 0.5;
+                if(cOk) score += 0.5;
+                zone.classList.add((dOk && cOk) ? 'correct' : 'wrong');
+            });
+
+            // P2 (2.0đ) - Đúng Sai
+            document.querySelectorAll('.tf-row').forEach(row => {
+                const sel = row.querySelector('input:checked')?.value;
+                const isOk = (sel === row.getAttribute('data-ans'));
+                if(isOk) score += 0.5;
+                row.classList.add(isOk ? 'correct' : 'wrong');
+            });
+
+            // P3 (3.0đ) - Tình huống
+            const essay = document.getElementById('essay').value.trim();
+            if(essay.length > 20) {
+                score += 3;
+                document.getElementById('part3').classList.add('correct');
+            } else {
+                document.getElementById('part3').classList.add('wrong');
+            }
+
+            // Hiển thị kết quả
+            const name = nameInput.value.trim();
+            document.getElementById('modal-score').innerText = score.toFixed(1) + '/10';
+            const cm = document.getElementById('modal-comment');
+            if(score >= 9) cm.innerText = name + " Xuất sắc! 🌟";
+            else if(score >= 7) cm.innerText = name + " Tốt! 👍";
+            else if(score >= 5) cm.innerText = name + " Cần luyện thêm! 💪";
+            else cm.innerText = name + " Xem lại bài nhé! 📖";
+            document.getElementById('result-modal').classList.add('active');
+            document.getElementById('overlay').style.display = 'block';
+        }
+
+        window.onload = initOcean;
+        document.getElementById('btn-submit').onclick = submitQuiz;
+        window.onscroll = () => { document.getElementById('timer-container').style.opacity = window.scrollY > 150 ? "0.3" : "1"; };
+    </script>
+</body>
+</html>
